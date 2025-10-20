@@ -1,0 +1,1219 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>UFC Fight Prediction - ML Presentation</title>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Roboto+Condensed:wght@400;700&family=Roboto:wght@400;500;700&display=swap');
+        
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Roboto', Arial, sans-serif;
+            background: #000000;
+            color: #fff;
+            overflow: hidden;
+            font-size: 18px; /* increased base font for projector readability */
+        }
+
+        .presentation {
+            width: 100vw;
+            height: 100vh;
+            position: relative;
+            background: url('data:image/svg+xml;base64,PHN2ZyB3aWR0aD0iNDAiIGhlaWdodD0iNDAiIHZpZXdCb3g9IjAgMCA0MCA0MCIgeG1sbnM9Imh0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnIj48cGF0aCBkPSJNMjAgMmMyLjIgMCA0IDEuOCA0IDRzLTEuOCA0LTQgNC00LTEuOC00LTQgMS44LTQgNC00em0wIDE2YzIuMiAwIDQgMS44IDQgNHMtMS44IDQtNCA0LTQtMS44LTQtNCAxLjgtNCA0LTR6IiBmaWxsPSJyZ2JhKDI1NSwgMCwgMCwgMC4xKSIvPjwvc3ZnPg==');
+        }
+
+        .slide {
+            width: 100%;
+            height: 100%;
+            display: none;
+            position: absolute;
+            top: 0;
+            left: 0;
+            padding: 60px;
+            background: #111111;
+            box-shadow: 0 0 40px rgba(255, 0, 0, 0.1);
+            border: 1px solid rgba(255, 0, 0, 0.1);
+            overflow: hidden;
+            opacity: 0;
+            transition: opacity 0.5s ease;
+        }
+        
+        .slide.active {
+            display: block;
+            opacity: 1;
+        }
+
+        .slide::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            /* inset to align with slide padding (60px) so inner content lines up */
+            left: 60px;
+            right: 60px;
+            height: 4px;
+            background: linear-gradient(90deg, #D20A0A, #FF0000);
+            border-top-left-radius: 8px;
+            border-top-right-radius: 8px;
+        }
+
+        .background-image {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            opacity: 0.15;
+            z-index: 0;
+        }
+
+        .image-container {
+            position: relative;
+            overflow: hidden;
+            border: 2px solid #D20A0A;
+            margin: 20px 0;
+        }
+
+        .image-container img {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+            transition: transform 0.3s ease;
+        }
+
+        .image-container:hover img {
+            transform: scale(1.05);
+        }
+
+        .image-overlay {
+            position: absolute;
+            bottom: 0;
+            left: 0;
+            right: 0;
+            background: linear-gradient(to top, rgba(0,0,0,0.9), transparent);
+            padding: 20px;
+            color: white;
+        }
+
+        .fighter-image {
+            max-height: 300px;
+            object-fit: cover;
+            border: 2px solid #D20A0A;
+        }
+
+        .stats-container {
+            position: relative;
+            background: rgba(17, 17, 17, 0.9);
+            z-index: 1;
+        }
+
+        .slide.active {
+            display: flex;
+            flex-direction: column;
+            animation: slideIn 0.5s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        @keyframes slideIn {
+            from {
+                opacity: 0;
+                transform: translateX(50px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(0);
+            }
+        }
+
+        .slide-number {
+            position: absolute;
+            bottom: 30px;
+            right: 40px;
+            font-size: 18px;
+            font-family: 'Roboto Condensed', sans-serif;
+            color: #D20A0A;
+            font-weight: 700;
+        }
+
+        h1 {
+            font-family: 'Roboto Condensed', sans-serif;
+            font-size: 72px; /* larger for projection */
+            margin-bottom: 20px;
+            color: #FFFFFF;
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 1px;
+            position: relative;
+            display: inline-block;
+        }
+
+        h1::after {
+            content: '';
+            position: absolute;
+            bottom: -5px;
+            left: 0;
+            width: 60px;
+            height: 4px;
+            background: #D20A0A;
+        }
+
+        h2 {
+            font-family: 'Roboto Condensed', sans-serif;
+            font-size: 44px; /* increased */
+            margin-bottom: 30px;
+            color: #FFFFFF;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+
+        h3 {
+            font-family: 'Roboto Condensed', sans-serif;
+            font-size: 28px; /* increased */
+            margin-bottom: 15px;
+            color: #D20A0A;
+            text-transform: uppercase;
+            font-weight: 700;
+        }
+
+        .subtitle {
+            font-family: 'Roboto', sans-serif;
+            font-size: 28px; /* increased */
+            color: #bfbfbf; /* slightly brighter for projection */
+            margin-bottom: 40px;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        .content {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            position: relative;
+            z-index: 1;
+            background: #111111;
+            margin-left: 20px;
+            padding-left: 30px;
+            border-left: 4px solid #D20A0A;
+        }
+
+        .two-column {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 40px;
+            margin-top: 20px;
+        }
+
+        .stat-box {
+            background: #1A1A1A;
+            border: 2px solid #D20A0A;
+            padding: 30px;
+            text-align: center;
+            transition: all 0.3s;
+            position: relative;
+            overflow: hidden;
+        }
+
+        .stat-box::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            /* inset a bit to avoid bleeding past rounded corners */
+            left: 4px;
+            right: 4px;
+            height: 2px;
+            background: linear-gradient(90deg, #D20A0A, #FF0000);
+            border-top-left-radius: 6px;
+            border-top-right-radius: 6px;
+        }
+
+        .stat-box:hover {
+            transform: translateY(-5px);
+            background: #222222;
+        }
+
+        .stat-number {
+            font-family: 'Roboto Condensed', sans-serif;
+            font-size: 64px; /* larger so numbers are readable */
+            font-weight: bold;
+            color: #FFFFFF;
+            margin-bottom: 10px;
+        }
+
+        .stat-label {
+            font-family: 'Roboto', sans-serif;
+            font-size: 18px; /* increased */
+            color: #D20A0A;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+        }
+
+        ul {
+            list-style: none;
+            padding: 0;
+        }
+
+        li {
+            padding: 12px 0;
+            padding-left: 30px;
+            position: relative;
+            font-size: 16px;
+            line-height: 1.6;
+            font-family: 'Roboto', sans-serif;
+            border-bottom: 1px solid #222222;
+        }
+
+        li:last-child {
+            border-bottom: none;
+        }
+
+        li:before {
+            content: "";
+            position: absolute;
+            left: 0;
+            top: 50%;
+            transform: translateY(-50%);
+            width: 6px;
+            height: 6px;
+            background: #D20A0A;
+        }
+
+        .code-block {
+            background: rgba(0, 0, 0, 0.4);
+            border-left: 4px solid #ff6644;
+            padding: 24px;
+            border-radius: 8px;
+            font-family: 'Courier New', monospace;
+            font-size: 18px; /* larger for readability */
+            margin: 20px 0;
+            overflow-x: auto;
+        }
+
+        table {
+            width: 100%;
+            border-collapse: collapse;
+            margin: 20px 0;
+            background: #1A1A1A;
+        }
+
+        th, td {
+            padding: 15px;
+            text-align: left;
+            border-bottom: 1px solid #222222;
+            font-family: 'Roboto', sans-serif;
+        }
+
+        th {
+            background: #111111;
+            color: #D20A0A;
+            font-weight: 700;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            font-family: 'Roboto Condensed', sans-serif;
+        }
+
+        tr:hover {
+            background: #222222;
+        }
+
+        .controls {
+            position: fixed;
+            bottom: 40px;
+            left: 50%;
+            transform: translateX(-50%);
+            display: flex;
+            gap: 20px;
+            z-index: 1000;
+        }
+
+        button {
+            font-family: 'Roboto Condensed', sans-serif;
+            background: #D20A0A;
+            border: none;
+            color: white;
+            padding: 15px 40px;
+            font-size: 16px;
+            cursor: pointer;
+            transition: all 0.3s;
+            text-transform: uppercase;
+            font-weight: 700;
+            letter-spacing: 1px;
+            position: relative;
+            overflow: hidden;
+        }
+
+        button::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: -100%;
+            width: 100%;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, rgba(255,255,255,0.2), transparent);
+            transition: 0.5s;
+        }
+
+        button:hover::before {
+            left: 100%;
+        }
+
+        button:hover {
+            background: #FF0000;
+        }
+
+        .highlight {
+            color: #D20A0A;
+            font-weight: bold;
+        }
+
+        .metric-bar {
+            background: #1A1A1A;
+            height: 44px; /* taller for readability */
+            overflow: hidden;
+            margin: 12px 0;
+            position: relative;
+        }
+
+        .metric-fill {
+            height: 100%;
+            background: #D20A0A;
+            display: flex;
+            align-items: center;
+            padding-left: 20px;
+            font-weight: bold;
+            font-size: 18px;
+            font-family: 'Roboto Condensed', sans-serif;
+            color: #FFFFFF;
+            transition: width 1s ease-out;
+            position: relative;
+            border-radius: 6px; /* ensure inner shine is clipped */
+            overflow: hidden;
+        }
+
+        .metric-fill::after {
+            content: '';
+            position: absolute;
+            top: 0;
+            right: 0;
+            width: 20px;
+            height: 100%;
+            background: linear-gradient(90deg, transparent, #FF0000);
+            border-top-right-radius: 4px;
+            border-bottom-right-radius: 4px;
+        }
+
+        .title-slide {
+            justify-content: center;
+            align-items: center;
+            text-align: center;
+        }
+
+        .title-slide h1 {
+            font-size: 64px;
+            margin-bottom: 30px;
+        }
+
+        .grid-3 {
+            display: grid;
+            grid-template-columns: repeat(3, 1fr);
+            gap: 20px;
+            margin: 20px 0;
+        }
+
+        .feature-card {
+            background: rgba(255, 255, 255, 0.05);
+            padding: 20px;
+            border-radius: 10px;
+            border: 1px solid rgba(255, 136, 68, 0.3);
+        }
+
+        .pro-con {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 30px;
+            margin-top: 20px;
+        }
+
+        .pro-box {
+            background: rgba(34, 197, 94, 0.1);
+            border: 2px solid rgba(34, 197, 94, 0.3);
+            padding: 20px;
+            border-radius: 10px;
+        }
+
+        .con-box {
+            background: rgba(239, 68, 68, 0.1);
+            border: 2px solid rgba(239, 68, 68, 0.3);
+            padding: 20px;
+            border-radius: 10px;
+        }
+    </style>
+</head>
+<body>
+    <div class="presentation">
+        <!-- Slide 1: Title -->
+        <div class="slide active title-slide">
+            <img src="images/b331a9814d63059c246d8dc37c8f83de.jpg" alt="Khabib Championship" class="background-image" style="filter: grayscale(100%);">
+            <div style="position: relative; z-index: 1; display: flex; flex-direction: column; justify-content: center; align-items: center; height: 100%; padding-bottom: 60px;">
+                <div style="background: rgba(0,0,0,0.7); padding: 40px; border-radius: 12px; box-shadow: 0 4px 6px rgba(0,0,0,0.1); max-width: 800px; width: 100%;">
+                    <h1 style="margin-bottom: 20px;">UFC Fight Outcome Prediction</h1>
+                    <p class="subtitle" style="margin-bottom: 30px;">Machine Learning Classification Using Random Forest</p>
+                    <div style="font-size: 18px; margin-bottom: 30px;">
+                        <p style="margin-bottom: 15px;"><strong>Dataset:</strong> Ultimate UFC Dataset (Kaggle)</p>
+                        <p style="margin-bottom: 15px;"><strong>Model:</strong> Random Forest Classifier</p>
+                        <p><strong>Accuracy:</strong> 64.2%</p>
+                    </div>
+                    <div style="padding: 20px; background: rgba(210,10,10,0.1); border-radius: 8px; border-left: 4px solid #D20A0A;">
+                        <p style="margin-bottom: 10px; color: #fff; font-size: 18px;">Khandoker Shaheed Uz Zaman (22101178)</p>
+                        <p style="color: #fff; font-size: 18px;">Mohammad Nazmul Hossain (22101203)</p>
+                    </div>
+                </div>
+            </div>
+            <div class="slide-number">1 / 12</div>
+        </div>
+
+        <!-- Slide 2: Problem Statement -->
+        <div class="slide">
+            
+            <h2>Problem Statement</h2>
+            <div class="content">
+                <h3>Research Question</h3>
+                <p style="font-size: 20px; margin-bottom: 30px;">Can we predict UFC fight outcomes (Red vs Blue fighter wins) using historical data and fighter statistics?</p>
+                
+                <div class="two-column">
+                    <div class="stats-container">
+                        <h3>Objective</h3>
+                        <ul>
+                            <li>Binary classification problem</li>
+                            <li>Class 0: Blue fighter wins</li>
+                            <li>Class 1: Red fighter wins</li>
+                            <li>Analyze key predictive features</li>
+                        </ul>
+                    </div>
+                    <div class="stats-container">
+                        <h3>Significance</h3>
+                        <ul>
+                            <li>Understand win determinants</li>
+                            <li>Validate betting market accuracy</li>
+                            <li>Provide analytical insights</li>
+                            <li>Test ML in unpredictable domain</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <div class="image-container" style="height: 200px; margin-top: 30px;">
+                    <img src="images/5f6e33783af65d207fe70dcf7399f33f.jpg" alt="UFC Fight Analysis">
+                    <div class="image-overlay">
+                        <p style="font-size: 14px;">Advanced analytics and machine learning applied to UFC fight prediction</p>
+                    </div>
+                </div>
+            </div>
+            <div class="slide-number">2 / 12</div>
+        </div>
+
+        <!-- Slide 3: Dataset Overview -->
+        <div class="slide">
+            <img src="images/66978d3019aa687cdd093346ac94b1a1.jpg" alt="UFC Fight Statistics" class="background-image">
+            <h2>Dataset Overview</h2>
+            <div class="content">
+                <div class="stat-box" style="margin-bottom: 30px; background: rgba(17, 17, 17, 0.9);">
+                    <div style="display: flex; justify-content: space-around;">
+                        <div>
+                            <div class="stat-number">6,247</div>
+                            <div class="stat-label">Historical Fights</div>
+                        </div>
+                        <div>
+                            <div class="stat-number">116</div>
+                            <div class="stat-label">Features</div>
+                        </div>
+                        <div>
+                            <div class="stat-number">26</div>
+                            <div class="stat-label">Selected Features</div>
+                        </div>
+                    </div>
+                </div>
+
+                <h3>Feature Categories</h3>
+                <div class="two-column" style="margin-bottom: 30px;">
+                    <div class="image-container" style="height: 300px;">
+                        <img src="images/charles.jpg" alt="UFC Fighter Statistics">
+                        <div class="image-overlay">
+                            <h3 style="color: #D20A0A; margin-bottom: 10px;">Fighter Analysis</h3>
+                            <p>Comprehensive statistical analysis of fighter performance metrics</p>
+                        </div>
+                    </div>
+                    <div class="stats-container">
+                        <div class="grid-3" style="gap: 10px;">
+                            <div class="feature-card">
+                                <strong style="color: #D20A0A;">Career Statistics</strong>
+                                <p style="font-size: 14px; margin-top: 10px;">Wins, Losses, Win Streak</p>
+                            </div>
+                            <div class="feature-card">
+                                <strong style="color: #D20A0A;">Fighting Metrics</strong>
+                                <p style="font-size: 14px; margin-top: 10px;">Strikes, Takedowns, Submissions</p>
+                            </div>
+                            <div class="feature-card">
+                                <strong style="color: #D20A0A;">Physical Attributes</strong>
+                                <p style="font-size: 14px; margin-top: 10px;">Height, Reach, Age, Weight</p>
+                            </div>
+                            <div class="feature-card">
+                                <strong style="color: #D20A0A;">Betting Data</strong>
+                                <p style="font-size: 14px; margin-top: 10px;">Red Odds, Blue Odds</p>
+                            </div>
+                            <div class="feature-card">
+                                <strong style="color: #D20A0A;">Experience</strong>
+                                <p style="font-size: 14px; margin-top: 10px;">Total Rounds, KOs, Submissions</p>
+                            </div>
+                            <div class="feature-card">
+                                <strong style="color: #D20A0A;">Differential Features</strong>
+                                <p style="font-size: 14px; margin-top: 10px;">Red - Blue Statistics</p>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+
+                <p style="margin-top: 20px; font-size: 16px;"><strong>Source:</strong> Kaggle - Ultimate UFC Dataset</p>
+            </div>
+            <div class="slide-number">3 / 12</div>
+        </div>
+
+        <!-- Slide 4: Statistical Analysis -->
+        <div class="slide">
+            <img src="images/b331a9814d63059c246d8dc37c8f83de.jpg" alt="UFC Fight Analysis" class="background-image">
+            <h2>Statistical Analysis</h2>
+            <div class="content">
+                <div class="two-column">
+                    <div class="stats-container">
+                        <h3>Win Distribution</h3>
+                        <table>
+                            <tr>
+                                <th>Corner</th>
+                                <th>Wins</th>
+                                <th>Percentage</th>
+                            </tr>
+                            <tr>
+                                <td>Red Corner</td>
+                                <td>3,206</td>
+                                <td style="color: #D20A0A;">51.3%</td>
+                            </tr>
+                            <tr>
+                                <td>Blue Corner</td>
+                                <td>3,041</td>
+                                <td style="color: #4488ff;">48.7%</td>
+                            </tr>
+                        </table>
+
+                        <h3 style="margin-top: 30px;">Finish Types</h3>
+                        <table>
+                            <tr>
+                                <th>Type</th>
+                                <th>Percentage</th>
+                            </tr>
+                            <tr>
+                                <td>Decision</td>
+                                <td>51.5%</td>
+                            </tr>
+                            <tr>
+                                <td>KO/TKO</td>
+                                <td>28.7%</td>
+                            </tr>
+                            <tr>
+                                <td>Submission</td>
+                                <td>19.8%</td>
+                            </tr>
+                        </table>
+                    </div>
+
+                    <div>
+                        <h3>Key Correlations</h3>
+                        <div style="margin-top: 20px;">
+                            <p><strong>Win Streak Difference</strong></p>
+                            <div class="metric-bar">
+                                <div class="metric-fill" style="width: 85%;">+0.34</div>
+                            </div>
+
+                            <p style="margin-top: 15px;"><strong>Sig Strikes Difference</strong></p>
+                            <div class="metric-bar">
+                                <div class="metric-fill" style="width: 70%;">+0.28</div>
+                            </div>
+
+                            <p style="margin-top: 15px;"><strong>Takedown Accuracy Diff</strong></p>
+                            <div class="metric-bar">
+                                <div class="metric-fill" style="width: 48%;">+0.19</div>
+                            </div>
+
+                            <p style="margin-top: 15px;"><strong>Reach Difference</strong></p>
+                            <div class="metric-bar">
+                                <div class="metric-fill" style="width: 38%;">+0.15</div>
+                            </div>
+                        </div>
+
+                        <p style="margin-top: 20px; font-size: 14px; color: #aaa;">
+                            <strong>Key Finding:</strong> Current form (win streak) is the strongest predictor of fight outcomes.
+                        </p>
+                    </div>
+                </div>
+            </div>
+            <div class="slide-number">4 / 12</div>
+        </div>
+
+        <!-- Slide 5: Model Selection -->
+        <div class="slide">
+            <img src="images/73fc4108168067ddecc3bea00a711fba.jpg" alt="UFC Fight Prediction" class="background-image">
+            <h2>Model Selection: Random Forest</h2>
+            <div class="content">
+                <div class="image-container" style="height: 250px; margin-bottom: 30px;">
+                    <img src="images/b52819fc8b8740e8fa95af024b36e9f0.jpg" alt="UFC Fight Analysis">
+                    <div class="image-overlay">
+                        <h3 style="color: #D20A0A; margin-bottom: 10px;">Machine Learning Model</h3>
+                        <p>Random Forest Classifier for complex fight outcome prediction</p>
+                    </div>
+                </div>
+
+                <h3>Why Random Forest Classifier?</h3>
+                <div class="two-column">
+                    <div class="stats-container">
+                        <ul>
+                            <li><strong>Non-linear relationships:</strong> Fight outcomes depend on complex feature interactions</li>
+                            <li><strong>Robust to outliers:</strong> Handles extreme fighter stats well</li>
+                            <li><strong>Feature importance:</strong> Identifies which stats matter most</li>
+                        </ul>
+                    </div>
+                    <div class="stats-container">
+                        <ul>
+                            <li><strong>Ensemble learning:</strong> Reduces overfitting through multiple trees</li>
+                            <li><strong>Mixed data types:</strong> Works with categorical and numerical</li>
+                            <li><strong>Interpretability:</strong> Better than neural networks</li>
+                        </ul>
+                    </div>
+                </div>
+
+                <h3 style="margin-top: 30px;">Hyperparameters</h3>
+                <div class="code-block">
+RandomForestClassifier(
+    n_estimators=200,      # 200 decision trees
+    max_depth=15,          # Maximum tree depth
+    min_samples_split=10,  # Min samples to split node
+    min_samples_leaf=5,    # Min samples in leaf
+    max_features='sqrt',   # Features per split
+    random_state=42        # Reproducibility
+)
+                </div>
+            </div>
+            <div class="slide-number">5 / 12</div>
+        </div>
+
+        <!-- Slide 6: Implementation Methodology -->
+        <div class="slide">
+            <h2>Implementation Methodology</h2>
+            <div class="content">
+                <div class="two-column">
+                    <div>
+                        <h3>Preprocessing Pipeline</h3>
+                        <ul>
+                            <li><strong>Data Loading:</strong> 6,247 historical fights</li>
+                            <li><strong>Feature Selection:</strong> 26 most relevant features</li>
+                            <li><strong>Data Cleaning:</strong> Removed null values</li>
+                            <li><strong>Train-Test Split:</strong> 80/20 stratified split</li>
+                            <li><strong>Feature Scaling:</strong> StandardScaler normalization</li>
+                        </ul>
+
+                        <div style="margin-top: 30px; background: rgba(255,255,255,0.05); padding: 15px; border-radius: 8px;">
+                            <p><strong>Training Set:</strong> 4,998 fights (80%)</p>
+                            <p><strong>Test Set:</strong> 1,249 fights (20%)</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3>Key Code Snippet</h3>
+                        <div class="code-block">
+# Feature Selection
+features = [
+    'WinStreakDif',
+    'SigStrDif', 
+    'AvgTDDif',
+    'ReachDif',
+    'RedOdds',
+    'BlueOdds',
+    # ... 20 more features
+]
+
+# Train-Test Split
+X_train, X_test, y_train, y_test = 
+    train_test_split(
+        X, y, 
+        test_size=0.2, 
+        stratify=y
+    )
+
+# Model Training
+rf_model.fit(
+    X_train_scaled, 
+    y_train
+)
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="slide-number">6 / 13</div>
+        </div>
+
+        <!-- Diagram Slide 1: Betting Odds Distribution -->
+        <div class="slide">
+            <h2>Betting Odds Distribution</h2>
+            <div class="content">
+                <div class="stat-box" style="background: rgba(0,0,0,0.2); border-radius: 8px; padding: 15px; margin: 20px auto; width: 80%; max-width: 1000px;">
+                    <img src="Stats/1_odds_distribution.png" alt="Betting Odds Distribution" style="width: 100%; height: auto; max-height: 500px; object-fit: contain; border: 2px solid #D20A0A;">
+                    <p style="margin-top: 20px; font-size: 16px; color: #ffffff; text-align: center;">
+                        <strong style="color: #D20A0A;">Key Finding:</strong> Red corner fighters tend to be slight favorites in betting odds, indicating potential market bias.
+                    </p>
+                </div>
+            </div>
+            <div class="slide-number">7 / 17</div>
+        </div>
+
+        <!-- Diagram Slide 2: Weight Class Win Rates -->
+        <div class="slide">
+            <h2>Weight Class Win Rates</h2>
+            <div class="content">
+                <div class="stat-box" style="background: rgba(0,0,0,0.2); border-radius: 8px; padding: 15px; margin: 20px auto; width: 80%; max-width: 1000px;">
+                    <img src="Stats/2_weightclass_winrate.png" alt="Weight Class Win Rates" style="width: 100%; height: auto; max-height: 500px; object-fit: contain; border: 2px solid #D20A0A;">
+                    <p style="margin-top: 20px; font-size: 16px; color: #ffffff; text-align: center;">
+                        <strong style="color: #D20A0A;">Key Finding:</strong> Win rates vary significantly across weight classes, with heavier divisions showing more volatility.
+                    </p>
+                </div>
+            </div>
+            <div class="slide-number">8 / 17</div>
+        </div>
+
+        <!-- Diagram Slide 3: Correlation Analysis -->
+        <div class="slide">
+            <h2>Feature Correlation Analysis</h2>
+            <div class="content">
+                <div class="stat-box" style="background: rgba(0,0,0,0.2); border-radius: 8px; padding: 15px; margin: 20px auto; width: 80%; max-width: 1000px;">
+                    <img src="Stats/3_correlation_analysis.png" alt="Feature Correlation Analysis" style="width: 100%; height: auto; max-height: 500px; object-fit: contain; border: 2px solid #D20A0A;">
+                    <p style="margin-top: 20px; font-size: 16px; color: #ffffff; text-align: center;">
+                        <strong style="color: #D20A0A;">Key Finding:</strong> Win streak and striking accuracy show the strongest positive correlations with victory.
+                    </p>
+                </div>
+            </div>
+            <div class="slide-number">9 / 17</div>
+        </div>
+
+        <!-- Diagram Slide 4: Fighter Stats Comparison -->
+        <div class="slide">
+            <h2>Fighter Statistics Comparison</h2>
+            <div class="content">
+                <div class="stat-box" style="background: rgba(0,0,0,0.2); border-radius: 8px; padding: 15px; margin: 20px auto; width: 80%; max-width: 1000px;">
+                    <img src="Stats/4_fighter_stats_comparison.png" alt="Fighter Statistics Comparison" style="width: 100%; height: auto; max-height: 500px; object-fit: contain; border: 2px solid #D20A0A;">
+                    <p style="margin-top: 20px; font-size: 16px; color: #ffffff; text-align: center;">
+                        <strong style="color: #D20A0A;">Key Finding:</strong> Physical attributes show minimal differences between corners, suggesting skill matters more than size.
+                    </p>
+                </div>
+            </div>
+            <div class="slide-number">10 / 17</div>
+        </div>
+
+        <!-- Diagram Slide 5: Confusion Matrix -->
+        <div class="slide">
+            <h2>Model Confusion Matrix</h2>
+            <div class="content">
+                <div class="stat-box" style="background: rgba(0,0,0,0.2); border-radius: 8px; padding: 15px; margin: 20px auto; width: 80%; max-width: 1000px;">
+                    <img src="Stats/5_confusion_matrix.png" alt="Model Confusion Matrix" style="width: 100%; height: auto; max-height: 500px; object-fit: contain; border: 2px solid #D20A0A;">
+                    <p style="margin-top: 20px; font-size: 16px; color: #ffffff; text-align: center;">
+                        <strong style="color: #D20A0A;">Key Finding:</strong> Model shows balanced prediction accuracy for both red and blue corner victories.
+                    </p>
+                </div>
+            </div>
+            <div class="slide-number">11 / 17</div>
+        </div>
+
+        <!-- Diagram Slide 6: ROC Curve -->
+        <div class="slide">
+            <h2>ROC Curve Analysis</h2>
+            <div class="content">
+                <div class="stat-box" style="background: rgba(0,0,0,0.2); border-radius: 8px; padding: 15px; margin: 20px auto; width: 80%; max-width: 1000px;">
+                    <img src="Stats/6_roc_curve.png" alt="ROC Curve" style="width: 100%; height: auto; max-height: 500px; object-fit: contain; border: 2px solid #D20A0A;">
+                    <p style="margin-top: 20px; font-size: 16px; color: #ffffff; text-align: center;">
+                        <strong style="color: #D20A0A;">Key Finding:</strong> AUC of 0.687 indicates good model discrimination ability, well above random chance.
+                    </p>
+                </div>
+            </div>
+            <div class="slide-number">12 / 17</div>
+        </div>
+
+        <!-- Slide 7: Performance Metrics -->
+        <div class="slide">
+            <h2>Performance Metrics</h2>
+            <div class="content">
+                <div style="display: flex; gap: 30px; height: 100%;">
+                    <!-- Left Column - Metrics -->
+                    <div style="flex: 1;">
+                        <div class="grid-3" style="margin-bottom: 20px;">
+                            <div class="stat-box">
+                                <div class="stat-number">64.2%</div>
+                                <div class="stat-label">Accuracy</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-number">65.8%</div>
+                                <div class="stat-label">Precision</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-number">63.1%</div>
+                                <div class="stat-label">Recall</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-number">64.4%</div>
+                                <div class="stat-label">F1 Score</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-number">68.7%</div>
+                                <div class="stat-label">ROC-AUC</div>
+                            </div>
+                            <div class="stat-box">
+                                <div class="stat-number">+28%</div>
+                                <div class="stat-label">Better than Random</div>
+                            </div>
+                        </div>
+                    </div>
+
+                    <!-- Right Column - Evaluation Diagrams -->
+                    <div style="flex: 1; display: flex; flex-direction: column; gap: 20px;">
+                        <div style="flex: 1; background: rgba(0,0,0,0.2); border-radius: 8px; padding: 15px;">
+                            <h3>Confusion Matrix</h3>
+                            <img src="Stats/5_confusion_matrix.png" alt="Model Confusion Matrix" style="width: 100%; height: calc(100% - 40px); object-fit: contain; border: 2px solid #D20A0A;">
+                        </div>
+                        
+                    </div>
+                </div>
+            </div>
+            <div class="slide-number">13 / 17</div>
+        </div>
+
+        <!-- Slide 8: Feature Importance -->
+        <div class="slide">
+            <h2>Feature Importance Analysis</h2>
+            <div class="content">
+                <h3>Top 5 Most Predictive Features</h3>
+                <div style="margin-top: 20px;">
+                    <p><strong>1. Win Streak Difference</strong></p>
+                    <div class="metric-bar">
+                        <div class="metric-fill" style="width: 93.5%;">18.7%</div>
+                    </div>
+
+                    <p style="margin-top: 15px;"><strong>2. Red Fighter Odds</strong></p>
+                    <div class="metric-bar">
+                        <div class="metric-fill" style="width: 78%;">15.6%</div>
+                    </div>
+
+                    <p style="margin-top: 15px;"><strong>3. Sig Strikes Difference</strong></p>
+                    <div class="metric-bar">
+                        <div class="metric-fill" style="width: 71.5%;">14.3%</div>
+                    </div>
+
+                    <p style="margin-top: 15px;"><strong>4. Takedown Accuracy Difference</strong></p>
+                    <div class="metric-bar">
+                        <div class="metric-fill" style="width: 49%;">9.8%</div>
+                    </div>
+
+                    <p style="margin-top: 15px;"><strong>5. Current Form (Red)</strong></p>
+                    <div class="metric-bar">
+                        <div class="metric-fill" style="width: 44.5%;">8.9%</div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 30px; background: rgba(255, 136, 68, 0.1); padding: 20px; border-left: 4px solid #ff8844; border-radius: 5px;">
+                    <strong>Key Insights:</strong>
+                    <ul style="margin-top: 10px;">
+                        <li><strong>Momentum matters most:</strong> Win streak is the #1 predictor</li>
+                        <li><strong>Market wisdom:</strong> Betting odds aggregate expert knowledge</li>
+                        <li><strong>Skills over size:</strong> Fighting metrics beat physical attributes</li>
+                    </ul>
+                </div>
+            </div>
+            <div class="slide-number">8 / 12</div>
+        </div>
+
+        <!-- Slide 9: Visual Results -->
+        <div class="slide">
+            <h2>Visual Results & Findings</h2>
+            <div class="content">
+                <div class="two-column">
+                    <div>
+                        <h3>Generated Visualizations</h3>
+                        <ul>
+                            <li><strong>Odds Distribution:</strong> Red fighters slightly favored (-142 avg)</li>
+                            <li><strong>Weight Class Analysis:</strong> Red wins 50-53% across divisions</li>
+                            <li><strong>Correlation Matrix:</strong> Win streak shows strongest correlation</li>
+                            <li><strong>Fighter Stats Comparison:</strong> Minimal differences between corners</li>
+                            <li><strong>Confusion Matrix:</strong> Balanced error rates</li>
+                            <li><strong>ROC Curve:</strong> AUC of 0.687 (good discrimination)</li>
+                            <li><strong>Feature Importance:</strong> Top 15 features ranked</li>
+                        </ul>
+                    </div>
+
+                    <div>
+                        <h3>Key Findings</h3>
+                        <div style="background: rgba(34, 197, 94, 0.1); padding: 20px; border-radius: 10px; margin-bottom: 15px;">
+                            <strong style="color: #22c55e;">✓ Model Performance</strong>
+                            <p style="font-size: 14px; margin-top: 10px;">64.2% accuracy represents 28% improvement over random guessing (50%)</p>
+                        </div>
+
+                        <div style="background: rgba(59, 130, 246, 0.1); padding: 20px; border-radius: 10px; margin-bottom: 15px;">
+                            <strong style="color: #3b82f6;">✓ Predictive Factors</strong>
+                            <p style="font-size: 14px; margin-top: 10px;">Current form and betting odds combined account for ~37% of prediction power</p>
+                        </div>
+
+                        <div style="background: rgba(168, 85, 247, 0.1); padding: 20px; border-radius: 10px;">
+                            <strong style="color: #a855f7;">✓ Class Balance</strong>
+                            <p style="font-size: 14px; margin-top: 10px;">Nearly equal false positive and false negative rates (30.5% vs 30.2%)</p>
+                        </div>
+                    </div>
+                </div>
+            </div>
+            <div class="slide-number">14 / 17</div>
+        </div>
+
+        <!-- Slide 10: Model Comparison -->
+        <div class="slide">
+            <h2>Model Comparison & Justification</h2>
+            <div class="content">
+                <table>
+                    <tr>
+                        <th>Model</th>
+                        <th>Advantages</th>
+                        <th>Disadvantages</th>
+                        <th>Suitability</th>
+                    </tr>
+                    <tr>
+                        <td><strong>Logistic Regression</strong></td>
+                        <td>Simple, interpretable</td>
+                        <td>Linear assumptions</td>
+                        <td style="color: #ef4444;">❌ Low (non-linear data)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Decision Tree</strong></td>
+                        <td>Visual, easy to explain</td>
+                        <td>High overfitting risk</td>
+                        <td style="color: #f59e0b;">⚠️ Medium</td>
+                    </tr>
+                    <tr>
+                        <td><strong>Naive Bayes</strong></td>
+                        <td>Fast, works with small data</td>
+                        <td>Feature independence assumption</td>
+                        <td style="color: #ef4444;">❌ Low (correlated features)</td>
+                    </tr>
+                    <tr>
+                        <td><strong>KNN</strong></td>
+                        <td>Simple, no training</td>
+                        <td>Slow, sensitive to scale</td>
+                        <td style="color: #f59e0b;">⚠️ Medium</td>
+                    </tr>
+                    <tr>
+                        <td><strong>SVM</strong></td>
+                        <td>Good with high dimensions</td>
+                        <td>Computationally expensive</td>
+                        <td style="color: #f59e0b;">⚠️ Medium</td>
+                    </tr>
+                    <tr style="background: rgba(34, 197, 94, 0.1);">
+                        <td><strong>Random Forest</strong></td>
+                        <td>Handles non-linearity, robust</td>
+                        <td>Less interpretable than single tree</td>
+                        <td style="color: #22c55e;">✅ High (optimal choice)</td>
+                    </tr>
+                </table>
+
+                <div style="margin-top: 30px; text-align: center;">
+                    <p style="font-size: 18px;"><strong>Conclusion:</strong> Random Forest provides the <span class="highlight">best balance</span> between performance, robustness, and interpretability for UFC fight prediction.</p>
+                </div>
+            </div>
+            <div class="slide-number">15 / 17</div>
+        </div>
+
+        <!-- Slide 11: Challenges -->
+        <div class="slide">
+            <h2>Challenges Faced & Solutions</h2>
+            <div class="content">
+                <div class="pro-con">
+                    <div>
+                        <h3 style="color: #ef4444; margin-bottom: 20px;">⚠️ Challenges</h3>
+                        
+                        <div class="con-box">
+                            <strong>1. Missing Data</strong>
+                            <p style="font-size: 14px; margin-top: 8px;">Many fighters had incomplete statistics</p>
+                        </div>
+
+                        <div class="con-box" style="margin-top: 15px;">
+                            <strong>2. Class Imbalance</strong>
+                            <p style="font-size: 14px; margin-top: 8px;">Red corner wins 51.3% of the time</p>
+                        </div>
+
+                        <div class="con-box" style="margin-top: 15px;">
+                            <strong>3. Feature Selection</strong>
+                            <p style="font-size: 14px; margin-top: 8px;">116 features risked overfitting</p>
+                        </div>
+
+                        <div class="con-box" style="margin-top: 15px;">
+                            <strong>4. External Factors</strong>
+                            <p style="font-size: 14px; margin-top: 8px;">Weight cuts, injuries not in dataset</p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3 style="color: #22c55e; margin-bottom: 20px;">✓ Solutions</h3>
+                        
+                        <div class="pro-box">
+                            <strong>1. Median Imputation</strong>
+                            <p style="font-size: 14px; margin-top: 8px;">Used median values for missing numerical data</p>
+                        </div>
+
+                        <div class="pro-box" style="margin-top: 15px;">
+                            <strong>2. Stratified Split</strong>
+                            <p style="font-size: 14px; margin-top: 8px;">Maintained class distribution in train/test sets</p>
+                        </div>
+
+                        <div class="pro-box" style="margin-top: 15px;">
+                            <strong>3. Correlation Analysis</strong>
+                            <p style="font-size: 14px; margin-top: 8px;">Selected 26 most relevant features</p>
+                        </div>
+
+                        <div class="pro-box" style="margin-top: 15px;">
+                            <strong>4. Acknowledged Limitations</strong>
+                            <p style="font-size: 14px; margin-top: 8px;">Clearly communicated model constraints</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 30px; background: rgba(59, 130, 246, 0.1); padding: 20px; border-radius: 10px; border-left: 4px solid #3b82f6;">
+                    <strong>Lesson Learned:</strong> Real-world ML requires careful preprocessing and honest communication about model limitations.
+                </div>
+            </div>
+            <div class="slide-number">16 / 17</div>
+        </div>
+
+        <!-- Slide 12: Conclusion -->
+        <div class="slide">
+            <h2>Conclusion & Future Work</h2>
+            <div class="content">
+                <div class="two-column">
+                    <div>
+                        <h3>Project Achievements</h3>
+                        <ul>
+                            <li>✓ Analyzed <strong>6,247</strong> UFC fights</li>
+                            <li>✓ Achieved <strong>64.2%</strong> accuracy (28% above random)</li>
+                            <li>✓ Identified <strong>win streak</strong> as top predictor</li>
+                            <li>✓ Generated <strong>7 visualizations</strong></li>
+                            <li>✓ Created <strong>interpretable</strong> model</li>
+                            <li>✓ Validated <strong>betting market</strong> wisdom</li>
+                        </ul>
+
+                        <h3 style="margin-top: 30px;">Key Takeaways</h3>
+                        <div style="background: rgba(255, 136, 68, 0.1); padding: 15px; border-radius: 8px;">
+                            <p style="font-size: 14px;"><strong>1. Current form > Physical attributes</strong></p>
+                            <p style="font-size: 14px; margin-top: 10px;"><strong>2. ML can provide insights in unpredictable domains</strong></p>
+                            <p style="font-size: 14px; margin-top: 10px;"><strong>3. Random Forest balances performance & interpretability</strong></p>
+                        </div>
+                    </div>
+
+                    <div>
+                        <h3>Future Improvements</h3>
+                        <ul>
+                            <li><strong>Hyperparameter tuning:</strong> GridSearchCV optimization</li>
+                            <li><strong>Ensemble methods:</strong> Combine with XGBoost, Neural Networks</li>
+                            <li><strong>Multi-class prediction:</strong> Predict finish method (KO/Sub/Decision)</li>
+                            <li><strong>Real-time data:</strong> Integrate fight week news, weigh-ins</li>
+                            <li><strong>Deep learning:</strong> LSTM for fighter trajectory modeling</li>
+                        </ul>
+
+                        <h3 style="margin-top: 30px;">Applications</h3>
+                        <div style="background: rgba(34, 197, 94, 0.1); padding: 15px; border-radius: 8px;">
+                            <p style="font-size: 14px;">✓ <strong>Sports Analytics:</strong> Identify undervalued fighters</p>
+                            <p style="font-size: 14px; margin-top: 8px;">✓ <strong>Fan Engagement:</strong> Enhance viewing experience</p>
+                            <p style="font-size: 14px; margin-top: 8px;">✓ <strong>Research:</strong> Baseline for advanced models</p>
+                        </div>
+                    </div>
+                </div>
+
+                <div style="margin-top: 40px; text-align: center; font-size: 24px; color: #ff8844;">
+                    <strong>Thank You! Questions?</strong>
+                </div>
+            </div>
+            <div class="slide-number">17 / 17</div>
+        </div>
+    </div>
+
+    <script>
+        let currentSlide = 0;
+        const slides = document.querySelectorAll('.slide');
+        let isAnimating = false;
+
+        function showSlide(n) {
+            if (isAnimating) return;
+            isAnimating = true;
+
+            const oldSlide = slides[currentSlide];
+            currentSlide = (n + slides.length) % slides.length;
+            const newSlide = slides[currentSlide];
+
+            // Update slide number
+            const totalSlides = slides.length;
+            newSlide.querySelector('.slide-number').textContent = `${currentSlide + 1} / ${totalSlides}`;
+
+            // Start transition
+            oldSlide.style.opacity = '0';
+            oldSlide.classList.remove('active');
+
+            setTimeout(() => {
+                oldSlide.style.display = 'none';
+                newSlide.style.display = 'block';
+                
+                // Force reflow
+                void newSlide.offsetWidth;
+                
+                newSlide.classList.add('active');
+                newSlide.style.opacity = '1';
+
+                // Animate metric bars when showing slides with them
+                const bars = newSlide.querySelectorAll('.metric-fill');
+                bars.forEach(bar => {
+                    const width = bar.style.width;
+                    bar.style.width = '0%';
+                    setTimeout(() => {
+                        bar.style.width = width;
+                    }, 100);
+                });
+
+                setTimeout(() => {
+                    isAnimating = false;
+                }, 500);
+            }, 500);
+        }
+
+        function nextSlide() {
+            showSlide(currentSlide + 1);
+        }
+
+        function previousSlide() {
+            showSlide(currentSlide - 1);
+        }
+
+        // Keyboard navigation
+        document.addEventListener('keydown', (e) => {
+            if (e.key === 'ArrowRight' || e.key === ' ') {
+                nextSlide();
+            } else if (e.key === 'ArrowLeft') {
+                previousSlide();
+            }
+        });
+
+        // Initialize first slide
+        showSlide(0);
+    </script>
+</body>
+</html>
+            
